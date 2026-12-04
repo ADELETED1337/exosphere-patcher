@@ -1,0 +1,45 @@
+name: Build Switch NRO
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkita64:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install switch-lz4 & host test dependencies
+        run: |
+          apt-get update && apt-get install -y g++ liblz4-dev
+          dkp-pacman -Sy --needed --noconfirm switch-lz4
+
+      - name: Run host unit tests
+        run: |
+          g++ -std=gnu++20 -O2 -Wall -Wextra -Werror -Isource tests/test_patcher.cpp -llz4 -o build_test
+          ./build_test
+          rm -f build_test
+
+      - name: Compile exosphere_patcher.nro
+        run: make -j$(nproc)
+
+      - name: Upload NRO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: exosphere_patcher
+          path: out/exosphere_patcher.nro
+
+      - name: Publish GitHub Release on version tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: out/exosphere_patcher.nro

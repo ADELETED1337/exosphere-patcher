@@ -1,0 +1,9 @@
+build/
+out/
+*.nro
+*.elf
+*.nacp
+*.map
+device_id.txt
+PRODINFO
+*.bin
